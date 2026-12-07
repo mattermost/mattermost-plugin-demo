@@ -5,6 +5,7 @@ import (
 	"errors"
 	"image/png"
 	"io"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -104,6 +105,7 @@ func TestUploadPreviewFileUploadsOncePerChannel(t *testing.T) {
 		})).Return(session, nil).Once()
 		api.On("UploadData", session, mock.Anything).Return(&model.FileInfo{Id: "file-" + channelID}, nil).Once()
 	}
+	api.On("GetFileInfo", "file-channel-a").Return(&model.FileInfo{Id: "file-channel-a"}, nil).Once()
 	p := newHookTestPlugin(api, &configuration{})
 	build := func() []byte { return []byte("pdf") }
 
@@ -132,6 +134,43 @@ func TestUploadPreviewFileRetriesAfterAFailure(t *testing.T) {
 	id, err := p.uploadPreviewFile("channel-id", "demo.pdf", build)
 	require.NoError(t, err)
 	assert.Equal(t, "file-id", id)
+	api.AssertExpectations(t)
+}
+
+func TestUploadPreviewFileReuploadsADeletedFile(t *testing.T) {
+	api := &plugintest.API{}
+	api.On("CreateUploadSession", mock.Anything).Return(&model.UploadSession{Id: "session"}, nil).Twice()
+	api.On("UploadData", mock.Anything, mock.Anything).Return(&model.FileInfo{Id: "old-id"}, nil).Once()
+	api.On("UploadData", mock.Anything, mock.Anything).Return(&model.FileInfo{Id: "new-id"}, nil).Once()
+	api.On("GetFileInfo", "old-id").Return(nil, model.NewAppError("GetFileInfo", "not_found", nil, "", http.StatusNotFound)).Once()
+	p := newHookTestPlugin(api, &configuration{})
+	build := func() []byte { return []byte("pdf") }
+
+	_, err := p.uploadPreviewFile("channel-id", "demo.pdf", build)
+	require.NoError(t, err)
+
+	id, err := p.uploadPreviewFile("channel-id", "demo.pdf", build)
+	require.NoError(t, err)
+	assert.Equal(t, "new-id", id)
+	api.AssertExpectations(t)
+}
+
+func TestUploadPreviewFileReturnsLookupErrors(t *testing.T) {
+	api := &plugintest.API{}
+	api.On("CreateUploadSession", mock.Anything).Return(&model.UploadSession{Id: "session"}, nil).Once()
+	api.On("UploadData", mock.Anything, mock.Anything).Return(&model.FileInfo{Id: "file-id"}, nil).Once()
+	api.On("GetFileInfo", "file-id").Return(nil, model.NewAppError("GetFileInfo", "db_error", nil, "", http.StatusInternalServerError)).Twice()
+	p := newHookTestPlugin(api, &configuration{})
+	build := func() []byte { return []byte("pdf") }
+
+	_, err := p.uploadPreviewFile("channel-id", "demo.pdf", build)
+	require.NoError(t, err)
+
+	// A failed lookup neither uploads again nor forgets the cached file.
+	for range 2 {
+		_, err = p.uploadPreviewFile("channel-id", "demo.pdf", build)
+		require.Error(t, err)
+	}
 	api.AssertExpectations(t)
 }
 

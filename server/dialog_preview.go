@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"net/http"
 	"strings"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -42,7 +43,15 @@ func (p *Plugin) uploadPreviewFile(channelID, name string, build func() []byte) 
 
 	key := channelID + ":" + name
 	if id, ok := p.previewFileIDs[key]; ok {
-		return id, nil
+		// Reuse the file unless it was deleted since, for example by data retention.
+		_, appErr := p.API.GetFileInfo(id)
+		if appErr == nil {
+			return id, nil
+		}
+		if appErr.StatusCode != http.StatusNotFound {
+			return "", appErr
+		}
+		delete(p.previewFileIDs, key)
 	}
 
 	data := build()
