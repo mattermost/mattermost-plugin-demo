@@ -54,6 +54,7 @@ const (
 		"- `/dialog field-refresh` - Open an Interactive Dialog with field refresh functionality.\n" +
 		"- `/dialog multistep` - Open a multi-step Interactive Dialog demonstrating form refresh on submit.\n" +
 		"- `/dialog action-buttons` - Open an Interactive Dialog demonstrating an incident response board with triage and timeline notes.\n" +
+		"- `/dialog preview` - Open an Interactive Dialog with preview elements showing PDFs and images (server 12.3 or later).\n" +
 		"- `/dialog checkbox-group` - Open an Interactive Dialog with checkbox_group fields and label_position variants.\n" +
 		"- `/dialog checkbox-matrix` - Open an Interactive Dialog with checkbox_matrix fields in both row_selection modes.\n" +
 		"- `/dialog file-upload` - Open an Interactive Dialog with file upload fields (single and multiple), always starting fresh.\n" +
@@ -228,6 +229,9 @@ func getCommandDialogAutocompleteData() *model.AutocompleteData {
 
 	actionButtons := model.NewAutocompleteData("action-buttons", "", "Open an Interactive Dialog demonstrating an incident response board with triage and timeline notes.")
 	command.AddCommand(actionButtons)
+
+	preview := model.NewAutocompleteData("preview", "", "Open an Interactive Dialog with preview elements showing PDFs and images.")
+	command.AddCommand(preview)
 
 	checkboxGroup := model.NewAutocompleteData("checkbox-group", "", "Open an Interactive Dialog with checkbox_group fields and label_position variants.")
 	command.AddCommand(checkboxGroup)
@@ -573,6 +577,21 @@ func (p *Plugin) executeCommandDialog(args *model.CommandArgs) *model.CommandRes
 			TriggerId: args.TriggerId,
 			URL:       fmt.Sprintf("%s/plugins/%s/dialog/3", *serverConfig.ServiceSettings.SiteURL, manifest.Id),
 			Dialog:    getDialogIncidentBoard(),
+		}
+	case "preview":
+		files, err := p.getPreviewFiles(args.ChannelId)
+		if err != nil {
+			const errorMessage = "Preview files could not be uploaded."
+			p.API.LogError(errorMessage, "err", err.Error())
+			return &model.CommandResponse{
+				ResponseType: model.CommandResponseTypeEphemeral,
+				Text:         errorMessage,
+			}
+		}
+		dialogRequest = model.OpenDialogRequest{
+			TriggerId: args.TriggerId,
+			URL:       fmt.Sprintf("%s/plugins/%s/dialog/3", *serverConfig.ServiceSettings.SiteURL, manifest.Id),
+			Dialog:    getDialogPreview(files),
 		}
 	case "checkbox-group":
 		dialogRequest = model.OpenDialogRequest{

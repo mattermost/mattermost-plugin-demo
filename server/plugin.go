@@ -43,4 +43,8 @@ type Plugin struct {
 	// Session tracking
 	sessionToConn   map[string]string
 	sessionToConnMu sync.RWMutex
+
+	// IDs of the files /dialog preview uploaded, by channel and file name.
+	previewFileIDs   map[string]string
+	previewFileIDsMu sync.Mutex
 }

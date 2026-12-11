@@ -15,7 +15,7 @@ make deploy                                        # build and install on a loca
 
 ## Rules
 
-- `min_server_version` is 12.0.0. Don't use plugin API methods or host webapp exports newer than that without bumping it.
+- `min_server_version` is 12.3.0. Don't use plugin API methods or host webapp exports newer than that without bumping it.
 - React, ReactDOM, `react/jsx-runtime`, react-intl, Redux, react-redux, react-router-dom and prop-types are webpack `externals` served by the host. Never bundle them or move them to `dependencies`; their devDependency versions match the host for type checking and tests.
 - Every new registration or slash command gets an entry in `webapp/src/components/right_hand_sidebar/surfaces.js`, which the RHS Guide tab lists.
 - New webapp code is TypeScript. Build UI from `@mattermost/compass-ui` subpath imports (`@mattermost/compass-ui/components/button`) and icons from `@mattermost/compass-icons/components/*`.
