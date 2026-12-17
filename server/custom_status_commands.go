@@ -188,7 +188,6 @@ func parseCustomStatusUpdateArguments(arguments []string, now time.Time) (*model
 }
 
 func customStatusExpiry(duration string, now time.Time) (string, time.Time, bool) {
-	now = now.Truncate(time.Second)
 	switch duration {
 	case "thirty_minutes":
 		return duration, now.Add(30 * time.Minute), true
@@ -218,8 +217,12 @@ func startOfDay(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
 }
 
+func customStatusExpired(status *model.CustomStatus, now time.Time) bool {
+	return !status.ExpiresAt.IsZero() && !status.ExpiresAt.After(now)
+}
+
 func formatCustomStatus(status *model.CustomStatus) string {
-	if status == nil || (status.Emoji == "" && status.Text == "") {
+	if status == nil || (status.Emoji == "" && status.Text == "") || customStatusExpired(status, time.Now()) {
 		return "You have no custom status set."
 	}
 

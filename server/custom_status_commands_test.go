@@ -77,6 +77,23 @@ func TestExecuteCommandCustomStatusGet(t *testing.T) {
 		api.AssertExpectations(t)
 	})
 
+	t.Run("does not report an expired custom status as current", func(t *testing.T) {
+		api := &plugintest.API{}
+		status := &model.CustomStatus{
+			Emoji:     "smile",
+			Text:      "Expired status",
+			Duration:  "one_hour",
+			ExpiresAt: time.Now().Add(-time.Minute),
+		}
+		api.On("GetUser", userID).Return(userWithCustomStatus(t, userID, status), (*model.AppError)(nil)).Once()
+
+		response := executeCustomStatusCommand(t, newCustomStatusTestPlugin(api), userID, "/demo custom_status get")
+
+		assert.Equal(t, model.CommandResponseTypeEphemeral, response.ResponseType)
+		assert.Equal(t, "You have no custom status set.", response.Text)
+		api.AssertExpectations(t)
+	})
+
 	t.Run("reports a get user error", func(t *testing.T) {
 		api := &plugintest.API{}
 		appErr := newCustomStatusAppError()
@@ -262,4 +279,19 @@ func TestExecuteCommandCustomStatusHelp(t *testing.T) {
 	assert.Contains(t, response.Text, "/demo custom_status update <emoji> <text...> [duration]")
 	assert.Contains(t, response.Text, "/demo custom_status delete")
 	api.AssertExpectations(t)
+}
+
+func TestCustomStatusExpiryPreservesSubSecondPrecision(t *testing.T) {
+	now := time.Date(2026, time.December, 18, 12, 0, 0, 900_000_000, time.UTC)
+
+	duration, expiresAt, ok := customStatusExpiry("500ms", now)
+	require.True(t, ok)
+	assert.Equal(t, "date_and_time", duration)
+	assert.Equal(t, now.Add(500*time.Millisecond), expiresAt)
+	assert.True(t, expiresAt.After(now))
+
+	duration, expiresAt, ok = customStatusExpiry("one_hour", now)
+	require.True(t, ok)
+	assert.Equal(t, "one_hour", duration)
+	assert.Equal(t, now.Add(time.Hour), expiresAt)
 }
