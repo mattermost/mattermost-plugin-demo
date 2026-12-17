@@ -129,6 +129,7 @@ export const sections = [
             {name: '/toast', api: 'RegisterCommand (server)', where: 'Shows a toast notification.'},
             {name: '/show_mentions', api: 'RegisterCommand (server)', where: 'Lists the mentions in your message.'},
             {name: '/list_files', api: 'RegisterCommand (server)', where: 'Searches files in the channel.'},
+            {name: '/demo custom_status', api: 'RegisterCommand (server)', where: 'Gets, updates, or removes your custom status.'},
             {name: '/autocomplete_test', api: 'RegisterCommand (server)', where: 'Shows dynamic autocomplete suggestions.'},
             {name: '/crash', api: 'RegisterCommand (server)', where: 'Crashes the plugin to test restarts.'},
         ],

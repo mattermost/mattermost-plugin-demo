@@ -24,6 +24,7 @@ const (
 	commandTriggerAutocompleteTest  = "autocomplete_test"
 	commandTriggerToast             = "toast"
 	commandTriggerInlineAction      = "inline_action"
+	commandTriggerDemo              = "demo"
 
 	dialogElementNameNumber   = "somenumber"
 	dialogElementNameEmail    = "someemail"
@@ -162,6 +163,15 @@ func (p *Plugin) registerCommands() error {
 		return errors.Wrapf(err, "failed to register %s command", commandTriggerToast)
 	}
 
+	if err := p.API.RegisterCommand(&model.Command{
+		Trigger:          commandTriggerDemo,
+		AutoComplete:     true,
+		AutoCompleteDesc: "Demonstrates plugin API methods.",
+		AutocompleteData: getCommandDemoAutocompleteData(),
+	}); err != nil {
+		return errors.Wrapf(err, "failed to register %s command", commandTriggerDemo)
+	}
+
 	return nil
 }
 
@@ -184,6 +194,18 @@ func getCommandHooksAutocompleteData() *model.AutocompleteData {
 			HelpText: "Disable demo plugin hooks",
 		},
 	})
+	return command
+}
+
+func getCommandDemoAutocompleteData() *model.AutocompleteData {
+	command := model.NewAutocompleteData(commandTriggerDemo, "", "Demonstrate plugin API methods.")
+
+	customStatus := model.NewAutocompleteData("custom_status", "", "Manage your custom status.")
+	customStatus.AddCommand(model.NewAutocompleteData("get", "", "Show your current custom status."))
+	customStatus.AddCommand(model.NewAutocompleteData("update", "<emoji> <text...> [duration]", "Update your custom status."))
+	customStatus.AddCommand(model.NewAutocompleteData("delete", "", "Remove your custom status."))
+	command.AddCommand(customStatus)
+
 	return command
 }
 
@@ -341,6 +363,8 @@ func (p *Plugin) ExecuteCommand(c *plugin.Context, args *model.CommandArgs) (*mo
 		return p.executeCommandInlineAction(args), nil
 	case commandTriggerToast:
 		return p.executeCommandToast(c, args), nil
+	case commandTriggerDemo:
+		return p.executeCommandDemo(args), nil
 
 	default:
 		return &model.CommandResponse{
