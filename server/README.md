@@ -78,6 +78,8 @@ The `/interactive` command demonstrates the usage of interactive message buttons
 
 The `/list_files` command demonstrates the usage of the file search API.
 
+The `/demo custom_status` command demonstrates reading, updating, and removing the current user's custom status. Use `/demo custom_status get`, `/demo custom_status update <emoji> <text...> [duration]`, or `/demo custom_status delete`.
+
 The `/show_mentions` command demonstrates the access to the users and channels mentions found in the command text.
 
 ## [http_hooks.go](http_hooks.go)
